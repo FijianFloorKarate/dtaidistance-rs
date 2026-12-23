@@ -1,0 +1,10 @@
+target/
+.venv/
+__pycache__/
+*.so
+*.pyd
+.pytest_cache/
+*.egg-info/
+dist/
+scratch/
+Cargo.lock.bak
