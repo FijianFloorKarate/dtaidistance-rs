@@ -10,6 +10,7 @@ Run with ``pytest -v``; a parity summary is printed at the end of the session.
 """
 import itertools
 import math
+import sys
 import zlib
 
 import numpy as np
@@ -337,6 +338,20 @@ C_CASES = [
 ]
 
 
+def assert_close_to_c(a, b, rtol=1e-14, atol=1e-12):
+    """Exact inf/nan/-1 masks; finite values within rtol (max rel diff checked)."""
+    a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    assert np.array_equal(np.isinf(a), np.isinf(b))
+    assert np.array_equal(np.isnan(a), np.isnan(b))
+    assert np.array_equal(a == -1, b == -1)
+    assert np.array_equal(a[np.isinf(a)], b[np.isinf(b)])  # same-signed infs
+    assert np.allclose(a, b, rtol=rtol, atol=atol, equal_nan=True)
+    fin = np.isfinite(a) & np.isfinite(b) & (a != -1) & (b != -1) & (b != 0)
+    if fin.any():
+        rel = np.max(np.abs(a[fin] - b[fin]) / np.abs(b[fin]))
+        assert rel <= rtol, f"max rel diff {rel:.3e} > {rtol}"
+
+
 @pytest.mark.parametrize("ndim", [None, 2, 3, 5])
 @pytest.mark.parametrize("kw", C_CASES)
 def test_bitwise_vs_c(ndim, kw):
@@ -353,9 +368,15 @@ def test_bitwise_vs_c(ndim, kw):
         dw, wp = mod.warping_paths(s1, s2, **kw)
         dwc, wpc = ref_dtw.warping_paths(s1, s2, use_c=True, use_ndim=use_ndim, **kw)
         STATS["c_cases"] += 1
-        exact = d == dc and dp == dpc and dw == dwc and np.array_equal(wp, wpc)
-        assert exact, f"not bit-identical to C: {d} {dc} {dp} {dpc} {dw} {dwc}"
-        STATS["c_exact"] += 1
+        if sys.platform != "win32" or ndim is None:
+            exact = d == dc and dp == dpc and dw == dwc and np.array_equal(wp, wpc)
+            assert exact, f"not bit-identical to C: {d} {dc} {dp} {dpc} {dw} {dwc}"
+            STATS["c_exact"] += 1
+        else:
+            # MSVC contracts FMA in the C N-D squared-difference sum; Rust does
+            # strict mul+add, so allow ~1-2 ulp differences.
+            assert_close_to_c(np.array([d, dp, dw]), np.array([dc, dpc, dwc]))
+            assert_close_to_c(wp, wpc)
         check_path(mod.best_path(wp), ref_dtw.best_path(wpc))
 
 

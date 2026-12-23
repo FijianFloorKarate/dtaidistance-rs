@@ -140,6 +140,7 @@ Notes:
   glibc that is 1 ulp away from the correctly-rounded `x * x` for about 0.1% of inputs.
   dtaidistance's C library, NumPy's vectorised `**2` and this crate all use `x * x`.
   Every result is **bit-identical to the dtaidistance C implementation**.
+- On Linux all C comparisons are bit-identical; on Windows, MSVC's C build contracts FMA in N-D sums, so N-D C comparisons agree within ~3e-16 relative.
 - Where dtaidistance's pure-Python and C versions disagree, this crate follows pure
   Python, because that is the documented default. Examples are `max_dist` and
   `max_length_diff` in `warping_paths`, and `warping_path` with a penalty: C
