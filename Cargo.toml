@@ -1,0 +1,46 @@
+[package]
+name = "dtaidistance-rs"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+authors = ["Preston Cook"]
+description = "Rust port of dtaidistance: fast Dynamic Time Warping (1-D, N-D, warping paths, parallel distance matrices) with optional Python bindings"
+license = "Apache-2.0"
+repository = "https://github.com/FijianFloorKarate/dtaidistance-rs"
+documentation = "https://docs.rs/dtaidistance-rs"
+readme = "README.md"
+keywords = ["dtw", "dynamic-time-warping", "time-series", "dtaidistance", "distance"]
+categories = ["algorithms", "science"]
+exclude = [
+    "/target",
+    "/.venv",
+    "/.pytest_cache",
+    "/__pycache__",
+    "/python/__pycache__",
+    "/python/dtaidistance_rs/__pycache__",
+    "/python/dtaidistance_rs/*.so",
+    "/python/dtaidistance_rs/*.pyd",
+    "/tests/__pycache__",
+    "/benchmarks/__pycache__",
+    "/scratch",
+    "/.github",
+]
+
+[lib]
+name = "dtaidistance_rs"
+crate-type = ["rlib", "cdylib"]
+
+[features]
+default = ["parallel"]
+parallel = ["dep:rayon"]
+python = ["dep:pyo3", "dep:numpy"]
+extension-module = ["python", "pyo3/extension-module"]
+
+[dependencies]
+rayon = { version = "1.10", optional = true }
+pyo3 = { version = "0.30", optional = true }
+numpy = { version = "0.30", optional = true }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
